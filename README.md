@@ -12,6 +12,7 @@ Plans, implements, verifies, and commits in slices. A build log (`.autopilot-log
 - `/autopilot <task>` — Full auto. Plans and builds without stopping.
 - `/autopilot --safe <task>` — Waits for plan approval before building.
 - `/autopilot --dry <task>` — Builds without committing. You commit at the end.
+- `/autopilot --pr <task>` — Full auto + creates a GitHub PR at the end.
 - `/autopilot --clear` — Cleans up log files from current project.
 
 **What makes it different:**
@@ -19,12 +20,18 @@ Plans, implements, verifies, and commits in slices. A build log (`.autopilot-log
 - **Resume** — If interrupted, reads the log and continues from where it stopped.
 - **Context handoff** — Each completed run writes a summary for the next run to pick up.
 - **Auto-split** — Tasks over 10 slices get split into smaller calls automatically.
+- **Self-review** — Reviews its own code for critical issues before finishing.
+- **Auto PR** — With `--pr`, pushes and creates a GitHub PR with the build log as description.
 - **Stack agnostic** — Detects conventions from your codebase. Works with React, Swift, Python, Go, anything.
 
 **For fully autonomous execution** (no permission prompts), launch with:
 ```bash
 claude -a
 ```
+
+### `/onboard` — Project onboarding
+
+Analyzes a codebase and generates a `CLAUDE.md` with stack, conventions, commands, and key files. Run once per project — accelerates every future session.
 
 ### `/commit` — Smart git commits
 
@@ -56,6 +63,7 @@ Skills are markdown files that instruct Claude Code how to perform specific task
 ```
 ~/.claude/skills/
   autopilot/SKILL.md    ← /autopilot
+  onboard/SKILL.md      ← /onboard
   commit/SKILL.md       ← /commit
   review-pr/SKILL.md    ← /review-pr
 ```

@@ -12,8 +12,9 @@ Autonomous build mode. Plans, implements, verifies, and commits in a loop with s
 - `/autopilot <task>` — Full auto (default). No stops. Plans and builds without waiting. Commits each slice.
 - `/autopilot --safe <task>` — Safe mode. Plans and waits for approval before building.
 - `/autopilot --dry <task>` — Builds everything but does NOT commit. At the end, user decides how to commit.
+- `/autopilot --pr <task>` — Full auto + creates a GitHub PR at the end using the build log as description.
 
-Flags can combine: `/autopilot --dry <task>` = full auto, no commits.
+Flags can combine: `/autopilot --dry <task>` = full auto, no commits. `/autopilot --safe --pr <task>` = approve plan, then auto-build + PR.
 
 ## Setup
 
@@ -131,14 +132,24 @@ Keep each entry concise (5-8 lines max). Write as if explaining to a colleague w
 - Update the plan checklist in the log header: `- [ ]` → `- [x]`
 - Move to next slice
 
-### Phase 3: Summary
+### Phase 3: Self-Review
 
-After all slices are done:
+After all slices are done, before summary:
+
+1. Read all changed files: `git diff main...HEAD`
+2. Review for critical issues only: security vulnerabilities, broken imports, obvious bugs
+3. If critical issues found: fix them, stage, commit as `fix: resolve <issue>`, log the fix
+4. Do NOT nitpick style or suggest improvements — only fix what would break or is unsafe
+
+### Phase 4: Summary
+
+After self-review:
 
 1. Read `.autopilot-log.md` for the full picture
 2. Output final summary to the user
 3. **If --dry:** List all changed files and suggest a single commit message based on all slices
-4. Add to the log:
+4. **If --pr:** Push branch and create PR (see Phase 5)
+5. Add to the log:
 
 ```markdown
 ## Done
@@ -151,9 +162,32 @@ After all slices are done:
 <2-3 lines summarizing what the project can do now. Written for a future autopilot session that knows nothing about this run.>
 ```
 
+### Phase 5: Create PR (only if --pr)
+
+1. Push branch: `git push -u origin <branch-name>`
+2. Generate PR body from the build log:
+   - Title: concise description from the task (under 70 chars)
+   - Body: use the log's plan checklist + slice summaries
+3. Create PR:
+```bash
+gh pr create --title "<title>" --body "$(cat <<'EOF'
+## Summary
+<2-3 bullet points from the log>
+
+## Changes
+<plan checklist with all items checked>
+
+## Slices
+<slice entries from the log — What + Files + State only>
+
+Generated with [autopilot](https://github.com/nicolaregattieri/claude-skills)
+EOF
+)"
+```
+
 ## Rules
 
-- Never git push
+- Never git push unless `--pr` flag is set (and only in Phase 5)
 - Never skip verification
 - Never ask the user questions during execution — decide and document
 - Stop only if truly ambiguous (e.g. conflicting requirements) — explain why
